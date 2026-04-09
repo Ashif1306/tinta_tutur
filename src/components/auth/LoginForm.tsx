@@ -13,8 +13,16 @@ export default function LoginForm() {
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
   const [loading, setLoading] = useState(false);
+  const [settings, setSettings] = useState<any>(null);
   const router = useRouter();
   const searchParams = useSearchParams();
+
+  useEffect(() => {
+    fetch("/api/public/settings")
+      .then(res => res.json())
+      .then(data => setSettings(data))
+      .catch(err => console.error("Failed to fetch settings", err));
+  }, []);
 
   useEffect(() => {
     if (searchParams.get("registered") === "true") {
@@ -76,7 +84,7 @@ export default function LoginForm() {
     <>
       <div className="mb-10">
         <span className="text-[0.7rem] font-semibold tracking-[0.2em] uppercase text-sage block mb-2.5">
-          Akun Tinta Tutur
+          Akun {settings?.siteName || "Tinta Tutur"}
         </span>
         <h1 className="font-serif text-[2.2rem] font-bold tracking-[-0.02em] text-text-dark leading-[1.15] mb-2.5">
           Masuk ke<br />Akunmu
@@ -208,7 +216,7 @@ export default function LoginForm() {
 
 
       <p className="text-center mt-7 text-[0.84rem] text-text-light font-light">
-        Belum bergabung dengan Tinta Tutur?
+        Belum bergabung dengan {settings?.siteName || "Tinta Tutur"}?
         <Link href="/daftar" className="font-semibold text-brown border-b border-brown/25 pb-px ml-1 transition-colors hover:border-brown">
           Buat akun gratis
         </Link>

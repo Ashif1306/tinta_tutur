@@ -72,6 +72,7 @@ export default function ProductContent({
       price: basePrice,
       image,
       creator,
+      category,
       quantity,
       selectedVariants: variants
     });

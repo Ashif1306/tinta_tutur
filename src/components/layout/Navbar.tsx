@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useCart } from "@/contexts/CartContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { useRouter } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
+
+import { useSettings } from "@/contexts/SettingsContext";
 
 export default function Navbar() {
   const { cartCount } = useCart();
@@ -13,7 +15,9 @@ export default function Navbar() {
   const { data: session } = useSession();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const { settings } = useSettings();
   const router = useRouter();
 
   const handleSearch = (e: React.FormEvent) => {
@@ -30,9 +34,19 @@ export default function Navbar() {
         <div className="max-w-7xl mx-auto px-6 md:px-12 h-[68px] flex items-center justify-between">
           <Link
             href="/"
-            className="font-serif text-[1.25rem] font-bold tracking-[0.08em] text-brown uppercase z-10"
+            className="flex items-center gap-3 z-10 group"
           >
-            Tinta Tutur
+            {settings?.logo ? (
+               <img 
+                 src={settings.logo} 
+                 alt={settings.siteName || "Logo"} 
+                 className="h-12 max-h-14 max-w-[240px] w-auto object-contain transition-transform group-hover:scale-105" 
+               />
+            ) : (
+              <span className="font-serif text-[1.25rem] font-bold tracking-[0.08em] text-brown uppercase">
+                {settings?.siteName || "Tinta Tutur"}
+              </span>
+            )}
           </Link>
 
           <ul className="hidden md:flex gap-9 list-none items-center">
@@ -134,10 +148,20 @@ export default function Navbar() {
                 )}
               </div>
             ) : (
-              <Link href="/login" className="bg-brown text-cream py-2 px-[22px] rounded-full text-[0.82rem] font-semibold tracking-[0.03em] transition-colors hover:bg-brown-mid ml-2">
+              <Link href="/login" className="hidden md:inline-block bg-brown text-cream py-2 px-[22px] rounded-full text-[0.82rem] font-semibold tracking-[0.03em] transition-colors hover:bg-brown-mid ml-2">
                 Login
               </Link>
             )}
+
+            {/* Mobile Menu Toggle */}
+            <button
+              onClick={() => setIsMobileMenuOpen(true)}
+              className="md:hidden flex items-center justify-center w-8 h-8 text-text-mid hover:text-brown transition-colors ml-1 focus:outline-none"
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
           </div>
         </div>
 
@@ -174,6 +198,49 @@ export default function Navbar() {
           onClick={() => setIsSearchOpen(false)}
         />
       )}
+
+      {/* Mobile Menu Slide-in Drawer */}
+      <div 
+        className={`fixed inset-0 bg-black/40 z-[200] backdrop-blur-sm transition-opacity duration-300 md:hidden ${
+          isMobileMenuOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+        }`}
+        onClick={() => setIsMobileMenuOpen(false)}
+      >
+        <div 
+          className={`absolute top-0 right-0 w-[280px] h-full bg-warm-white shadow-2xl flex flex-col transition-transform duration-300 ease-in-out ${
+            isMobileMenuOpen ? "translate-x-0" : "translate-x-full"
+          }`}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="flex items-center justify-between p-6 border-b border-[#5C3D2E]/10">
+            <span className="font-serif text-[1.2rem] font-bold text-brown uppercase">Menu</span>
+            <button 
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="text-text-mid hover:text-brown p-2"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          
+          <div className="flex-1 overflow-y-auto py-6 px-6 flex flex-col gap-5">
+            <Link onClick={() => setIsMobileMenuOpen(false)} href="/" className="text-lg font-medium text-text-dark hover:text-brown">Home</Link>
+            <Link onClick={() => setIsMobileMenuOpen(false)} href="/produk" className="text-lg font-medium text-text-dark hover:text-brown">Produk</Link>
+            <Link onClick={() => setIsMobileMenuOpen(false)} href="/tentang" className="text-lg font-medium text-text-dark hover:text-brown">Tentang Kami</Link>
+            <Link onClick={() => setIsMobileMenuOpen(false)} href="/cerita" className="text-lg font-medium text-text-dark hover:text-brown">Cerita</Link>
+            <Link onClick={() => setIsMobileMenuOpen(false)} href="/kontak" className="text-lg font-medium text-text-dark hover:text-brown">Kontak</Link>
+          </div>
+
+          <div className="p-6 border-t border-[#5C3D2E]/10">
+            {!session ? (
+              <Link onClick={() => setIsMobileMenuOpen(false)} href="/login" className="block w-full text-center bg-brown text-cream py-3 rounded-full font-semibold">
+                Login / Daftar
+              </Link>
+            ) : null /* Logged in user options are handled by profile dropdown */}
+          </div>
+        </div>
+      </div>
     </>
   );
 }

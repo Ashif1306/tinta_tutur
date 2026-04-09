@@ -62,18 +62,18 @@ export default function KeranjangPage() {
               </div>
             ) : (
               items.map((item) => (
-                <div className="grid grid-cols-1 md:grid-cols-[2.2fr_1fr_1fr_1fr_40px] gap-3 md:gap-4 items-start md:items-center py-6 border-b border-cream-dark relative" key={item.id}>
-                  {/* Product Details */}
-                  <div className="flex gap-4 items-center">
+                <div className="flex flex-col md:grid md:grid-cols-[2.2fr_1fr_1fr_1fr_40px] gap-3 md:gap-4 items-start md:items-center p-4 md:p-0 md:py-6 bg-white md:bg-transparent rounded-2xl md:rounded-none border border-cream-dark md:border-t-0 md:border-x-0 md:border-b mb-3 md:mb-0 relative" key={item.id}>
+                  {/* TOP: Product Details */}
+                  <div className="flex gap-4 items-start w-full">
                     <input 
                       type="checkbox" 
                       checked={item.isSelected !== false}
                       onChange={(e) => toggleSelection(item.id, e.target.checked)}
-                      className="w-4 h-4 rounded border-gray-300 text-brown focus:ring-brown cursor-pointer shrink-0"
+                      className="w-4 h-4 rounded border-gray-300 text-brown focus:ring-brown cursor-pointer shrink-0 mt-2 md:mt-0"
                     />
                     <img className="w-20 h-20 md:w-24 md:h-24 rounded-2xl object-cover bg-cream shrink-0" src={item.image} alt={item.name} />
-                    <div className="flex flex-col gap-1">
-                      <span className="font-serif text-[1rem] font-semibold text-text-dark leading-snug">{item.name}</span>
+                    <div className="flex flex-col gap-1 flex-1">
+                      <span className="font-serif text-[1rem] font-semibold text-text-dark leading-snug pr-6 md:pr-0">{item.name}</span>
                       <span className="text-[0.78rem] text-text-light font-light flex items-center gap-1.5 mt-0.5">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3 h-3 text-sage">
                           <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
@@ -84,34 +84,57 @@ export default function KeranjangPage() {
                       {item.selectedVariants && Object.keys(item.selectedVariants).length > 0 && (
                         <div className="flex flex-wrap gap-1 mt-1">
                           {Object.entries(item.selectedVariants).map(([key, val]) => (
-                            <span key={key} className="inline-block bg-cream px-2.5 py-0.5 rounded-full text-[0.65rem] font-semibold tracking-[0.08em] uppercase text-sage">
+                            <span key={key} className="inline-block bg-warm-white border border-cream-dark px-2.5 py-0.5 rounded-full text-[0.65rem] font-semibold tracking-[0.08em] uppercase text-sage">
                               {key}: {val}
                             </span>
                           ))}
                         </div>
                       )}
                     </div>
+                    
+                    {/* Remove Button for Mobile (Top Right) */}
+                    <button className="md:hidden absolute top-4 right-4 w-7 h-7 flex items-center justify-center text-text-light hover:text-brown transition-colors" onClick={() => removeFromCart(item.id)}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+                    </button>
                   </div>
                   
-                  {/* Price */}
-                  <span className="text-[0.92rem] font-semibold text-text-dark md:text-center mt-2 md:mt-0">
-                     {new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 }).format(item.price)}
-                  </span>
-                  
-                  {/* Quantity */}
-                  <div className="flex items-center justify-start md:justify-center gap-0 mt-2 md:mt-0">
-                    <button className="w-8 h-8 flex items-center justify-center border-[1.5px] border-cream-dark bg-warm-white rounded-lg text-[1rem] text-text-mid font-sans cursor-pointer transition-all hover:border-brown-light hover:text-brown" onClick={() => updateQuantity(item.id, item.quantity - 1)}>−</button>
-                    <span className="w-10 text-center text-[0.9rem] font-semibold text-text-dark">{item.quantity}</span>
-                    <button className="w-8 h-8 flex items-center justify-center border-[1.5px] border-cream-dark bg-warm-white rounded-lg text-[1rem] text-text-mid font-sans cursor-pointer transition-all hover:border-brown-light hover:text-brown" onClick={() => updateQuantity(item.id, item.quantity + 1)}>+</button>
+                  {/* MIDDLE/BOTTOM: Price, Quantity & Subtotal on Mobile / Columns on Desktop */}
+                  <div className="w-full flex md:contents flex-col gap-3 mt-3 md:mt-0 pl-8 md:pl-0">
+                    
+                    {/* Price - hidden on mobile, shown as column on desktop */}
+                    <span className="hidden md:block text-[0.92rem] font-semibold text-text-dark text-center">
+                       {new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 }).format(item.price)}
+                    </span>
+                    
+                    {/* Mobile Price & Quantity & Subtotal Row */}
+                    <div className="flex items-end justify-between w-full md:contents">
+                      
+                      {/* Quantity & Unit Price for Mobile */}
+                      <div className="flex flex-col gap-2 md:contents">
+                        <span className="md:hidden text-[0.85rem] font-semibold text-text-dark">
+                           {new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 }).format(item.price)}
+                        </span>
+                        {/* Quantity Controls */}
+                        <div className="flex items-center gap-0">
+                          <button className="w-7 h-7 md:w-8 md:h-8 flex items-center justify-center border-[1.5px] border-cream-dark bg-warm-white rounded-lg text-[1rem] text-text-mid font-sans cursor-pointer transition-all hover:border-brown-light hover:text-brown" onClick={() => updateQuantity(item.id, item.quantity - 1)}>−</button>
+                          <span className="w-8 md:w-10 text-center text-[0.9rem] font-semibold text-text-dark">{item.quantity}</span>
+                          <button className="w-7 h-7 md:w-8 md:h-8 flex items-center justify-center border-[1.5px] border-cream-dark bg-warm-white rounded-lg text-[1rem] text-text-mid font-sans cursor-pointer transition-all hover:border-brown-light hover:text-brown" onClick={() => updateQuantity(item.id, item.quantity + 1)}>+</button>
+                        </div>
+                      </div>
+
+                      {/* Subtotal */}
+                      <div className="flex flex-col items-end md:contents">
+                        <span className="md:hidden text-[0.65rem] uppercase tracking-wider text-text-light font-semibold mb-0.5">Subtotal</span>
+                        <span className="text-[0.95rem] font-bold text-brown md:text-center mt-2 md:mt-0">
+                          {new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 }).format(item.price * item.quantity)}
+                        </span>
+                      </div>
+
+                    </div>
                   </div>
                   
-                  {/* Subtotal */}
-                  <span className="text-[0.92rem] font-bold text-brown md:text-center mt-2 md:mt-0">
-                    {new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 }).format(item.price * item.quantity)}
-                  </span>
-                  
-                  {/* Remove Button */}
-                  <button className="w-9 h-9 flex items-center justify-center border-none bg-transparent rounded-lg cursor-pointer transition-colors hover:bg-cream absolute top-6 right-0 md:relative md:top-auto" onClick={() => removeFromCart(item.id)}>
+                  {/* Remove Button for Desktop (Right Column) */}
+                  <button className="hidden md:flex w-9 h-9 items-center justify-center border-none bg-transparent rounded-lg cursor-pointer transition-colors hover:bg-cream" onClick={() => removeFromCart(item.id)}>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="w-4 h-4 text-text-light">
                       <line x1="18" y1="6" x2="6" y2="18" />
                       <line x1="6" y1="6" x2="18" y2="18" />

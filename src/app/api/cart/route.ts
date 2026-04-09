@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 export async function GET(req: Request) {
@@ -26,6 +26,7 @@ export async function GET(req: Request) {
       price: item.price,
       image: item.image,
       creator: item.creator,
+      category: item.category,
       quantity: item.quantity,
       selectedVariants: (item.selectedVariants as Record<string, string>) || {},
       isSelected: item.isSelected
@@ -71,6 +72,7 @@ export async function POST(req: Request) {
               price: Number(item.price),
               image: item.image,
               creator: item.creator,
+              category: item.category || null,
               quantity: item.quantity || 1,
               selectedVariants: item.selectedVariants || {},
               isSelected: item.isSelected !== false
@@ -103,6 +105,7 @@ export async function POST(req: Request) {
         price: Number(data.price),
         image: data.image,
         creator: data.creator,
+        category: data.category || null,
         quantity: data.quantity || 1,
         selectedVariants: data.selectedVariants || {},
         isSelected: data.isSelected !== false
@@ -169,10 +172,18 @@ export async function DELETE(req: Request) {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id"); // this is the itemKey 
     const clearAll = searchParams.get("clearAll") === "true";
+    const clearSelected = searchParams.get("clearSelected") === "true";
 
     if (clearAll) {
       await prisma.cartItem.deleteMany({
         where: { userId: user.id }
+      });
+      return NextResponse.json({ success: true });
+    }
+
+    if (clearSelected) {
+      await prisma.cartItem.deleteMany({
+        where: { userId: user.id, isSelected: true }
       });
       return NextResponse.json({ success: true });
     }

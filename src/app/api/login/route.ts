@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import bcrypt from "bcryptjs";
 
 export async function POST(request: Request) {
   try {
@@ -16,15 +17,16 @@ export async function POST(request: Request) {
       where: { email },
     });
 
-    if (!user) {
+    if (!user || !user.password) {
       return NextResponse.json(
         { error: "Invalid email or password" },
         { status: 401 }
       );
     }
 
-    // In a real app we'd use bcrypt or similar
-    if (user.password !== password) {
+    // Use bcrypt to compare hashed passwords
+    const isValid = await bcrypt.compare(password, user.password);
+    if (!isValid) {
       return NextResponse.json(
         { error: "Invalid email or password" },
         { status: 401 }
@@ -35,6 +37,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         id: user.id,
+        name: user.name,
         email: user.email,
         role: user.role,
       },
@@ -48,3 +51,4 @@ export async function POST(request: Request) {
     );
   }
 }
+

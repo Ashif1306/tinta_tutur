@@ -10,6 +10,7 @@ export type CartItemType = {
   price: number;
   image: string;
   creator: string;
+  category?: string | any;
   quantity: number;
   selectedVariants?: Record<string, string>;
   isSelected?: boolean;
@@ -23,6 +24,7 @@ interface CartContextType {
   toggleSelection: (id: string, isSelected: boolean) => void;
   toggleAllSelection: (isSelected: boolean) => void;
   clearCart: () => void;
+  clearSelectedCart: () => void;
   cartCount: number;
   cartTotal: number;
   selectedCartCount: number;
@@ -167,6 +169,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const clearSelectedCart = async () => {
+    setItems((prev) => prev.filter((i) => i.isSelected === false));
+    if (status === "authenticated") {
+      await fetch("/api/cart?clearSelected=true", { method: "DELETE" });
+    }
+  };
+
   const cartCount = items.reduce((acc, i) => acc + i.quantity, 0);
   const cartTotal = items.reduce((acc, i) => acc + i.price * i.quantity, 0);
   const selectedItems = items.filter(i => i.isSelected !== false);
@@ -177,7 +186,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     <CartContext.Provider value={{
       items, addToCart, removeFromCart, updateQuantity,
       toggleSelection, toggleAllSelection,
-      clearCart, cartCount, cartTotal,
+      clearCart, clearSelectedCart, cartCount, cartTotal,
       selectedCartCount, selectedCartTotal
     }}>
       {children}

@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { signIn } from "next-auth/react";
 
 export default function AdminLoginPage() {
   const [email, setEmail] = useState("");
@@ -17,23 +18,36 @@ export default function AdminLoginPage() {
     setLoading(true);
 
     try {
-      const res = await fetch("/api/login", {
+      // First check if this email belongs to an admin
+      const checkRes = await fetch("/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
 
-      const data = await res.json();
+      const checkData = await checkRes.json();
 
-      if (!res.ok) {
-        throw new Error(data.error || "Login fail");
+      if (!checkRes.ok) {
+        throw new Error(checkData.error || "Login gagal");
       }
 
-      if (data.role !== "admin") {
+      if (checkData.role !== "admin") {
         throw new Error("Akses ditolak. Anda bukan admin.");
       }
 
-      localStorage.setItem("user", JSON.stringify(data));
+      // Now create a proper NextAuth session via credentials provider
+      const result = await signIn("credentials", {
+        email,
+        password,
+        redirect: false,
+      });
+
+      if (result?.error) {
+        throw new Error("Gagal membuat sesi. Coba lagi.");
+      }
+
+      // Also store in localStorage for AdminGuard compatibility
+      localStorage.setItem("user", JSON.stringify(checkData));
       router.push("/admin");
     } catch (err: any) {
       setError(err.message);

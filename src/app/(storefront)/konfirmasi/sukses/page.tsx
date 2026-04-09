@@ -1,17 +1,20 @@
 "use client";
 
-import React, { useEffect, useState, Suspense } from "react";
+import React, { useEffect, useState, Suspense, useRef } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useCart } from "@/contexts/CartContext";
 
 import { InvoiceTemplate } from "@/components/InvoiceTemplate";
 
 function SuksesContent() {
   const searchParams = useSearchParams();
   const orderNumber = searchParams.get("orderId");
+  const { clearSelectedCart } = useCart();
   const [order, setOrder] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const clearedRef = useRef(false);
 
   useEffect(() => {
     if (orderNumber) {
@@ -26,6 +29,11 @@ function SuksesContent() {
         .then((data) => {
           setOrder(data);
           setLoading(false);
+          // Hanya clear keranjang jika belum pernah dicrear pada mount ini
+          if (!clearedRef.current) {
+            clearSelectedCart();
+            clearedRef.current = true;
+          }
         })
         .catch((err) => {
           console.error(err);
@@ -151,17 +159,32 @@ function SuksesContent() {
             <div className="p-6 md:p-8">
               <div className="flex flex-col gap-6">
                 {order.items && Array.isArray(order.items) && order.items.map((item: any, idx: number) => (
-                  <div key={idx} className="flex gap-5 items-center">
-                    <img src={item.image} alt={item.name} className="w-20 h-20 rounded-2xl object-cover bg-cream-dark shrink-0 shadow-sm" />
-                    <div className="flex-1">
-                      <span className="text-[1rem] font-bold text-text-dark block leading-tight mb-1">{item.name}</span>
-                      <span className="text-[0.8rem] text-text-light font-light block mb-2">oleh {item.creator}</span>
-                      <div className="flex items-center gap-3">
-                         <span className="text-[0.75rem] bg-cream px-2 py-0.5 rounded-md font-bold text-sage uppercase">Handmade</span>
-                         <span className="text-[0.8rem] text-text-mid font-medium">Qty: {item.quantity}</span>
+                  <div key={idx} className="flex gap-4 items-start md:items-center">
+                    <img src={item.image} alt={item.name} className="w-16 h-16 md:w-20 md:h-20 rounded-2xl object-cover bg-cream-dark shrink-0 shadow-sm" />
+                    <div className="flex-1 flex flex-col md:flex-row justify-between gap-2 md:gap-4 md:items-center">
+                      <div className="flex-1">
+                        <span className="text-[0.95rem] md:text-[1rem] font-bold text-text-dark block leading-tight mb-1">{item.name}</span>
+                        <span className="text-[0.75rem] md:text-[0.8rem] text-text-light font-light block mb-2">oleh {item.creator}</span>
+                        <div className="flex flex-wrap items-center gap-2 md:gap-3">
+                           {item.category && (
+                             <span className="text-[0.65rem] md:text-[0.75rem] bg-cream px-2 py-0.5 rounded-md font-bold text-sage uppercase">
+                               {typeof item.category === 'object' ? item.category.name : item.category}
+                             </span>
+                           )}
+                           <span className="text-[0.75rem] md:text-[0.8rem] text-text-mid font-medium">Qty: {item.quantity}</span>
+                        </div>
+                        {item.selectedVariants && Object.keys(item.selectedVariants).length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-2">
+                            {Object.entries(item.selectedVariants).map(([key, val]) => (
+                              <span key={key} className="inline-block bg-warm-white border border-cream-dark px-2 py-0.5 rounded-full text-[0.6rem] font-semibold tracking-[0.08em] uppercase text-sage">
+                                {key}: {String(val)}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
+                      <span className="text-[0.9rem] md:text-[1rem] font-bold text-text-dark shrink-0 mt-1 md:mt-0">{formatIDRCurrency(item.price)}</span>
                     </div>
-                    <span className="text-[1rem] font-bold text-text-dark shrink-0">{formatIDRCurrency(item.price)}</span>
                   </div>
                 ))}
               </div>

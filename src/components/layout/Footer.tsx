@@ -1,18 +1,27 @@
 import Link from "next/link";
+import { useSettings } from "@/contexts/SettingsContext";
 
 export default function Footer() {
+  const { settings } = useSettings();
   return (
     <footer className="bg-text-dark text-white/75 pt-16 md:pt-[72px]">
       <div className="max-w-7xl mx-auto px-6 md:px-12 w-full">
-        <div className="grid grid-cols-1 md:grid-cols-[1.8fr_1fr_1fr_1.4fr] gap-14 pb-14 border-b border-white/10">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.8fr_1fr_1fr_1.4fr] gap-10 md:gap-14 pb-10 md:pb-14 border-b border-white/10">
         {/* Brand */}
         <div>
-          <span className="font-serif text-[1.3rem] font-bold tracking-[0.08em] text-cream uppercase block mb-4">
-            Tinta Tutur
-          </span>
+          {settings?.logo ? (
+            <img 
+              src={settings.logo} 
+              alt={settings.siteName || "Logo"} 
+              className="h-12 max-h-14 max-w-[240px] w-auto object-contain mb-6 drop-shadow-sm" 
+            />
+          ) : (
+            <span className="font-serif text-[1.3rem] font-bold tracking-[0.08em] text-cream uppercase block mb-4">
+              {settings?.siteName || "Tinta Tutur"}
+            </span>
+          )}
           <p className="text-[0.85rem] leading-[1.75] text-white/50 mb-6 font-light">
-            Platform social commerce berbasis storytelling digital untuk kurasi,
-            branding, dan penjualan produk karya penyandang tunagrahita.
+            {settings?.description || "Platform social commerce berbasis storytelling digital untuk kurasi, branding, dan penjualan produk karya penyandang tunagrahita."}
           </p>
           <div className="flex gap-[14px]">
             {/* Instagram */}
@@ -198,9 +207,9 @@ export default function Footer() {
       </div>
 
       {/* Bottom */}
-      <div className="py-6 flex items-center justify-between">
+      <div className="py-6 flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-left">
         <p className="text-[0.78rem] text-white/30 font-light">
-          © 2026 Tinta Tutur. Semua hak cipta dilindungi.
+          © 2026 {settings?.siteName || "Tinta Tutur"}. Semua hak cipta dilindungi.
         </p>
         <ul className="flex gap-6 list-none">
           <li>

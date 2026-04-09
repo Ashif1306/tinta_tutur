@@ -22,6 +22,8 @@ export const metadata: Metadata = {
     "Platform social commerce berbasis storytelling digital untuk kurasi, branding, dan penjualan produk karya penyandang tunagrahita.",
 };
 
+import { SettingsProvider } from "@/contexts/SettingsContext";
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -33,7 +35,9 @@ export default function RootLayout({
         className={`${plusJakartaSans.variable} ${notoSerif.variable} antialiased min-h-screen flex flex-col`}
       >
         <NextAuthProvider>
-          {children}
+          <SettingsProvider>
+            {children}
+          </SettingsProvider>
         </NextAuthProvider>
       </body>
     </html>

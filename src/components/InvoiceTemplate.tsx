@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 
 interface InvoiceTemplateProps {
   order: any;
@@ -8,6 +8,15 @@ interface InvoiceTemplateProps {
 
 export const InvoiceTemplate: React.FC<InvoiceTemplateProps> = ({ order }) => {
   if (!order) return null;
+
+  const [settings, setSettings] = useState<any>(null);
+
+  useEffect(() => {
+    fetch("/api/public/settings")
+      .then(res => res.json())
+      .then(data => setSettings(data))
+      .catch(err => console.error("Failed to fetch settings", err));
+  }, []);
 
   const formatIDRCurrency = (val: number) => {
     return new Intl.NumberFormat("id-ID", { 
@@ -21,13 +30,24 @@ export const InvoiceTemplate: React.FC<InvoiceTemplateProps> = ({ order }) => {
     <div className="bg-white p-12 text-text-dark font-sans max-w-[800px] mx-auto min-h-[1000px] flex flex-col">
       {/* HEADER */}
       <div className="flex justify-between items-start border-b-2 border-cream-dark pb-8 mb-10">
-        <div>
-          <h1 className="font-serif text-[2.5rem] font-bold text-brown leading-none mb-1">TINTA TUTUR</h1>
-          <p className="text-[0.8rem] text-text-light tracking-widest uppercase mb-4">Kandungan Cerita dalam Setiap Karya</p>
+        <div className="flex-1">
+          {settings?.logo ? (
+            <img 
+              src={settings.logo} 
+              alt={settings.siteName} 
+              className="h-14 max-w-[240px] w-auto object-contain mb-4" 
+            />
+          ) : (
+            <h1 className="font-serif text-[2.5rem] font-bold text-brown leading-none mb-1">
+              {settings?.siteName || "TINTA TUTUR"}
+            </h1>
+          )}
+          <p className="text-[0.8rem] text-text-light tracking-widest uppercase mb-4">
+            {settings?.slogan || "Kandungan Cerita dalam Setiap Karya"}
+          </p>
           <div className="text-[0.85rem] text-text-mid flex flex-col gap-0.5">
-            <p>Jalan Sulawesi No. 1, Kota Makassar</p>
-            <p>Sulawesi Selatan, 90111</p>
-            <p>WhatsApp: +62 812-3456-7890</p>
+            <p>Email: {settings?.email || "halo@tintatutur.com"}</p>
+            <p>WhatsApp: {settings?.phone || "+62 812-3456-7890"}</p>
           </div>
         </div>
         <div className="text-right">
@@ -109,9 +129,9 @@ export const InvoiceTemplate: React.FC<InvoiceTemplateProps> = ({ order }) => {
 
       {/* FOOTER */}
       <div className="mt-20 text-center border-t border-cream-dark pt-8">
-        <p className="text-[0.85rem] text-text-mid mb-2 font-medium">Terima kasih telah berbelanja di Tinta Tutur.</p>
+        <p className="text-[0.85rem] text-text-mid mb-2 font-medium">Terima kasih telah berbelanja di {settings?.siteName || "Tinta Tutur"}.</p>
         <p className="text-[0.75rem] text-text-light italic leading-relaxed max-w-lg mx-auto">
-          Setiap karya yang Anda beli mendukung kemandirian ekonomi pengrajin lokal dan pelestarian budaya kita.
+          {settings?.description || "Setiap karya yang Anda beli mendukung kemandirian ekonomi pengrajin lokal dan pelestarian budaya kita."}
         </p>
       </div>
     </div>

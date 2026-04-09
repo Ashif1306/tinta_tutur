@@ -1,11 +1,14 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import ImageCropModal from '@/components/ui/ImageCropModal';
+import { useSettings } from '@/contexts/SettingsContext';
 
 type TabType = 'umum' | 'pengiriman' | 'pembayaran' | 'keamanan' | 'tampilan';
 
 export default function PengaturanPage() {
   const [activeTab, setActiveTab] = useState<TabType>('umum');
+  const { settings, refreshSettings } = useSettings();
   
   // States for Home Content CMS
   const [heroSlides, setHeroSlides] = useState<any[]>([]);
@@ -14,18 +17,111 @@ export default function PengaturanPage() {
   const [stories, setStories] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [saveLoading, setSaveLoading] = useState(false);
+  const [isUploadingLogo, setIsUploadingLogo] = useState(false);
+  const [showCropModal, setShowCropModal] = useState(false);
+  const [tempImage, setTempImage] = useState<string | null>(null);
+  
+  // States for Site Identity
+  const [siteSettings, setSiteSettings] = useState({
+    siteName: "Tinta Tutur",
+    slogan: "Karya Nusantara yang Bercerita",
+    logo: "",
+    description: "",
+    email: "halo@tintatutur.com",
+    phone: "+62 811-2233-4455"
+  });
   
   // Local states for UI modes
   const [isEditingUmum, setIsEditingUmum] = useState(false);
   const [isEditingPengiriman, setIsEditingPengiriman] = useState(false);
   const [isEditingTampilan, setIsEditingTampilan] = useState(false);
 
-  React.useEffect(() => {
+  const [hasSynced, setHasSynced] = useState(false);
+
+  useEffect(() => {
     if (activeTab === 'tampilan') {
       fetchCmsData();
       fetchStories();
     }
-  }, [activeTab]);
+    if (activeTab === 'umum' && settings && !isEditingUmum && !hasSynced) {
+      setSiteSettings(settings);
+      setHasSynced(true);
+    }
+  }, [activeTab, settings, isEditingUmum, hasSynced]);
+
+  const getAdminHeaders = (): Record<string, string> => {
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    try {
+      const userStr = localStorage.getItem("user");
+      if (userStr) {
+        const user = JSON.parse(userStr);
+        if (user.email) headers["x-admin-email"] = user.email;
+      }
+    } catch {}
+    return headers;
+  };
+
+  const handleSaveSettings = async () => {
+    setSaveLoading(true);
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "POST",
+        headers: getAdminHeaders(),
+        body: JSON.stringify(siteSettings)
+      });
+      
+      if (res.ok) {
+        await refreshSettings();
+        alert("Pengaturan umum berhasil disimpan!");
+        setIsEditingUmum(false);
+      } else {
+        const errData = await res.json();
+        console.error("Save failed:", errData);
+        alert(`Gagal menyimpan: ${errData.details || errData.error || 'Terjadi kesalahan'}`);
+      }
+    } catch (error) {
+      console.error("Save error:", error);
+      alert("Gagal menyimpan pengaturan. Cek koneksi internet.");
+    } finally {
+      setSaveLoading(false);
+    }
+  };
+
+  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      setTempImage(reader.result as string);
+      setShowCropModal(true);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const onCropComplete = async (croppedBlob: Blob) => {
+    setShowCropModal(false);
+    setIsUploadingLogo(true);
+    
+    const formData = new FormData();
+    formData.append("file", new File([croppedBlob], "logo.png", { type: "image/png" }));
+
+    try {
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (data.url) {
+        setSiteSettings({ ...siteSettings, logo: data.url });
+      }
+    } catch (error) {
+      alert("Gagal mengupload logo.");
+    } finally {
+      setIsUploadingLogo(false);
+      setTempImage(null);
+    }
+  };
 
   const fetchCmsData = async () => {
     setLoading(true);
@@ -60,7 +156,7 @@ export default function PengaturanPage() {
     try {
       const res = await fetch("/api/admin/cms", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: getAdminHeaders(),
         body: JSON.stringify({
           hero: heroSlides,
           about: aboutUs,
@@ -174,55 +270,136 @@ export default function PengaturanPage() {
                 )}
               </div>
               <div className="p-7">
+                {loading ? (
+                   <div className="py-10 text-center text-[#9E8070]">Memuat identitas...</div>
+                ) : (
                 <div className="animate-in fade-in zoom-in-95 duration-200">
+                  
+                  {/* Logo Section */}
+                  <div className="mb-8 p-6 bg-[#fcfbf9] rounded-2xl border border-[#5C3D2E]/10 flex flex-col md:flex-row items-center gap-8">
+                    <div className="w-48 h-24 rounded-xl border border-[#5C3D2E]/10 flex items-center justify-center p-3 overflow-hidden shrink-0 shadow-sm relative group" style={{ background: 'repeating-conic-gradient(#e8e8e8 0% 25%, white 0% 50%) 50% / 16px 16px' }}>
+                      {siteSettings.logo ? (
+                        <img src={siteSettings.logo} alt="Logo Preview" className="max-w-full max-h-full object-contain" />
+                      ) : (
+                        <div className="text-center">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-8 h-8 text-[#9E8070] mx-auto mb-1"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                          <span className="text-[0.65rem] text-[#9E8070] font-medium">Belum Ada Logo</span>
+                        </div>
+                      )}
+                      
+                      {isEditingUmum && (
+                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                           <input type="file" accept="image/*" onChange={handleLogoUpload} className="absolute inset-0 opacity-0 cursor-pointer" />
+                           <span className="text-white text-[0.7rem] font-bold bg-[#5C3D2E] px-3 py-1.5 rounded-lg shadow-lg">Ganti Logo</span>
+                        </div>
+                      )}
+                    </div>
+                    
+                    <div className="flex-1">
+                       <h3 className="font-bold text-[#2C1F14] mb-1">Logo Platform</h3>
+                       <p className="text-[0.8rem] text-[#9E8070] mb-4">Upload logo resmi Tinta Tutur. Logo ini akan tampil di Navbar, Footer, Email, dan juga Invoice pesanan pelanggan.</p>
+                       <div className="flex items-center gap-3">
+                          <input 
+                            type="text" 
+                            placeholder="Link Gambar atau klik ganti" 
+                            value={siteSettings.logo}
+                            onChange={(e) => setSiteSettings({...siteSettings, logo: e.target.value})}
+                            readOnly={!isEditingUmum}
+                            className={`flex-1 border border-[#5C3D2E]/20 rounded-lg px-4 py-2 text-[0.85rem] outline-none transition-all ${isEditingUmum ? 'bg-white' : 'bg-transparent opacity-70'}`}
+                          />
+                          {isUploadingLogo && (
+                             <span className="text-xs text-[#5C3D2E] animate-pulse font-bold">Mengupload...</span>
+                          )}
+                       </div>
+                    </div>
+                  </div>
+
                   <div className="grid grid-cols-2 gap-6 mb-6">
                     <div>
                       <label className="block text-[0.8rem] font-semibold text-[#5C4033] mb-2">Nama Platform</label>
-                      <input type="text" defaultValue="Tinta Tutur" readOnly={!isEditingUmum} className={`w-full border border-[#5C3D2E]/20 rounded-lg px-4 py-2.5 text-[0.9rem] outline-none transition-all ${isEditingUmum ? 'focus:border-[#5C3D2E] focus:ring-2 focus:ring-[#5C3D2E]/10 bg-white' : 'focus:ring-0 bg-transparent opacity-90 cursor-default'}`} />
+                      <input 
+                        type="text" 
+                        value={siteSettings.siteName} 
+                        onChange={(e) => setSiteSettings({...siteSettings, siteName: e.target.value})}
+                        readOnly={!isEditingUmum} 
+                        className={`w-full border border-[#5C3D2E]/20 rounded-lg px-4 py-2.5 text-[0.9rem] outline-none transition-all ${isEditingUmum ? 'focus:border-[#5C3D2E] focus:ring-2 focus:ring-[#5C3D2E]/10 bg-white' : 'focus:ring-0 bg-transparent opacity-90 cursor-default'}`} 
+                      />
                     </div>
                     <div>
                       <label className="block text-[0.8rem] font-semibold text-[#5C4033] mb-2">Slogan</label>
-                      <input type="text" defaultValue="Karya Nusantara yang Bercerita" readOnly={!isEditingUmum} className={`w-full border border-[#5C3D2E]/20 rounded-lg px-4 py-2.5 text-[0.9rem] outline-none transition-all ${isEditingUmum ? 'focus:border-[#5C3D2E] focus:ring-2 focus:ring-[#5C3D2E]/10 bg-white' : 'focus:ring-0 bg-transparent opacity-90 cursor-default'}`} />
+                      <input 
+                        type="text" 
+                        value={siteSettings.slogan} 
+                        onChange={(e) => setSiteSettings({...siteSettings, slogan: e.target.value})}
+                        readOnly={!isEditingUmum} 
+                        className={`w-full border border-[#5C3D2E]/20 rounded-lg px-4 py-2.5 text-[0.9rem] outline-none transition-all ${isEditingUmum ? 'focus:border-[#5C3D2E] focus:ring-2 focus:ring-[#5C3D2E]/10 bg-white' : 'focus:ring-0 bg-transparent opacity-90 cursor-default'}`} 
+                      />
                     </div>
                   </div>
                   
                   <div className="mb-8">
                     <label className="block text-[0.8rem] font-semibold text-[#5C4033] mb-2">Deskripsi Tentang platform</label>
-                    <textarea rows={4} readOnly={!isEditingUmum} className={`w-full border border-[#5C3D2E]/20 rounded-lg px-4 py-3 text-[0.9rem] outline-none transition-all ${isEditingUmum ? 'focus:border-[#5C3D2E] focus:ring-2 focus:ring-[#5C3D2E]/10 bg-white' : 'focus:ring-0 bg-transparent opacity-90 cursor-default'}`} defaultValue="Platform e-commerce wadah pencerita karya dan budaya nusantara..."></textarea>
+                    <textarea 
+                      rows={4} 
+                      value={siteSettings.description}
+                      onChange={(e) => setSiteSettings({...siteSettings, description: e.target.value})}
+                      readOnly={!isEditingUmum} 
+                      className={`w-full border border-[#5C3D2E]/20 rounded-lg px-4 py-3 text-[0.9rem] outline-none transition-all ${isEditingUmum ? 'focus:border-[#5C3D2E] focus:ring-2 focus:ring-[#5C3D2E]/10 bg-white' : 'focus:ring-0 bg-transparent opacity-90 cursor-default'}`}
+                    ></textarea>
                   </div>
 
                   <h3 className="text-[1rem] font-bold text-[#2C1F14] mb-4 border-b border-[#5C3D2E]/10 pb-2">Layanan Pengguna (CS)</h3>
                   <div className="grid grid-cols-2 gap-6">
                     <div>
                       <label className="block text-[0.8rem] font-semibold text-[#5C4033] mb-2">Email Layanan</label>
-                      <input type="email" defaultValue="halo@tintatutur.com" readOnly={!isEditingUmum} className={`w-full border border-[#5C3D2E]/20 rounded-lg px-4 py-2.5 text-[0.9rem] outline-none transition-all ${isEditingUmum ? 'focus:border-[#5C3D2E] focus:ring-2 focus:ring-[#5C3D2E]/10 bg-white' : 'focus:ring-0 bg-transparent opacity-90 cursor-default'}`} />
+                      <input 
+                        type="email" 
+                        value={siteSettings.email} 
+                        onChange={(e) => setSiteSettings({...siteSettings, email: e.target.value})}
+                        readOnly={!isEditingUmum} 
+                        className={`w-full border border-[#5C3D2E]/20 rounded-lg px-4 py-2.5 text-[0.9rem] outline-none transition-all ${isEditingUmum ? 'focus:border-[#5C3D2E] focus:ring-2 focus:ring-[#5C3D2E]/10 bg-white' : 'focus:ring-0 bg-transparent opacity-90 cursor-default'}`} 
+                      />
                     </div>
                     <div>
                       <label className="block text-[0.8rem] font-semibold text-[#5C4033] mb-2">Nomor Telepon / WhatsApp</label>
-                      <input type="text" defaultValue="+62 811-2233-4455" readOnly={!isEditingUmum} className={`w-full border border-[#5C3D2E]/20 rounded-lg px-4 py-2.5 text-[0.9rem] outline-none transition-all ${isEditingUmum ? 'focus:border-[#5C3D2E] focus:ring-2 focus:ring-[#5C3D2E]/10 bg-white' : 'focus:ring-0 bg-transparent opacity-90 cursor-default'}`} />
+                      <input 
+                        type="text" 
+                        value={siteSettings.phone} 
+                        onChange={(e) => setSiteSettings({...siteSettings, phone: e.target.value})}
+                        readOnly={!isEditingUmum} 
+                        className={`w-full border border-[#5C3D2E]/20 rounded-lg px-4 py-2.5 text-[0.9rem] outline-none transition-all ${isEditingUmum ? 'focus:border-[#5C3D2E] focus:ring-2 focus:ring-[#5C3D2E]/10 bg-white' : 'focus:ring-0 bg-transparent opacity-90 cursor-default'}`} 
+                      />
                     </div>
                   </div>
 
                   {isEditingUmum && (
                     <div className="animate-in fade-in slide-in-from-bottom-2 mt-8 flex justify-end gap-3 pt-6 border-t border-[#5C3D2E]/10">
                       <button 
-                        onClick={() => setIsEditingUmum(false)}
+                        onClick={() => {
+                          if (settings) setSiteSettings(settings);
+                          setIsEditingUmum(false);
+                        }}
                         className="bg-white border border-[#5C3D2E]/20 text-[#5C4033] px-6 py-2.5 rounded-lg text-[0.9rem] font-bold hover:bg-[#F5F0E8] transition-colors"
                       >
                         Batal
                       </button>
                       <button 
-                        onClick={() => {
-                          alert("Perubahan disimpen!");
-                          setIsEditingUmum(false);
-                        }}
-                        className="bg-[#5C3D2E] text-white px-6 py-2.5 rounded-lg text-[0.9rem] font-bold hover:bg-[#4A3125] transition-colors"
+                        onClick={handleSaveSettings}
+                        disabled={saveLoading}
+                        className="bg-[#5C3D2E] text-white px-6 py-2.5 rounded-lg text-[0.9rem] font-bold hover:bg-[#4A3125] transition-colors flex items-center gap-2 disabled:opacity-50"
                       >
+                         {saveLoading && (
+                           <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24">
+                             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                           </svg>
+                         )}
                         Simpan Perubahan
                       </button>
                     </div>
                   )}
                 </div>
+                )}
               </div>
             </div>
           )}
@@ -757,7 +934,14 @@ export default function PengaturanPage() {
         </div>
 
       </div>
+
+      {showCropModal && tempImage && (
+        <ImageCropModal 
+          image={tempImage} 
+          onCropComplete={onCropComplete} 
+          onCancel={() => setShowCropModal(false)} 
+        />
+      )}
     </>
   );
 }
-

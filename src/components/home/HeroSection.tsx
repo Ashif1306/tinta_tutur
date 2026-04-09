@@ -41,7 +41,7 @@ export default function HeroSection({ slides = defaultSlides }: HeroSectionProps
   }, [activeSlides.length]);
 
   return (
-    <section className="relative w-full h-screen min-h-[680px] max-h-[860px] flex items-center justify-center overflow-hidden bg-[#1a1a1a]">
+    <section className="relative w-full h-[100svh] min-h-[500px] md:min-h-[680px] max-h-[860px] flex items-center justify-center overflow-hidden bg-[#1a1a1a]">
       <AnimatePresence mode="wait">
         <motion.div
           key={current}
@@ -79,10 +79,10 @@ export default function HeroSection({ slides = defaultSlides }: HeroSectionProps
             <p className="font-sans text-[0.75rem] font-medium tracking-[0.22em] uppercase text-white/65 mb-6">
               Karya Nusantara · Tinta Tutur
             </p>
-            <h1 className="font-serif text-[4.5rem] md:text-[5.5rem] font-bold leading-[1.05] tracking-[-0.02em] text-white mb-6 [text-shadow:0_2px_32px_rgba(0,0,0,0.28)] whitespace-pre-line">
+            <h1 className="font-serif text-[3.2rem] sm:text-[4.5rem] md:text-[5.5rem] font-bold leading-[1.1] tracking-[-0.02em] text-white mb-6 [text-shadow:0_2px_32px_rgba(0,0,0,0.28)] whitespace-pre-line">
               {activeSlides[current].title.replace(/\\n/g, '\n')}
             </h1>
-            <p className="font-sans text-[1.1rem] font-light leading-[1.7] text-white/[0.82] mb-11 tracking-[0.01em] max-w-[600px] mx-auto">
+            <p className="font-sans text-[0.95rem] md:text-[1.1rem] font-light leading-[1.6] md:leading-[1.7] text-white/[0.82] mb-11 tracking-[0.01em] max-w-[600px] mx-auto">
               {activeSlides[current].subtitle}
             </p>
             <Link

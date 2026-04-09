@@ -155,6 +155,7 @@ model CartItem {
   price            Int
   image            String
   creator          String
+  category         Json?
   quantity         Int      @default(1)
   selectedVariants Json?
   isSelected       Boolean  @default(true)

@@ -1,15 +1,38 @@
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
-import { NextResponse } from "next/server";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { getToken } from "next-auth/jwt";
+import { NextRequest, NextResponse } from "next/server";
 
-export async function GET() {
+async function isAdmin(req: NextRequest): Promise<boolean> {
+  // Method 1: Try NextAuth JWT token
   try {
-    const session = await getServerSession(authOptions);
-    if (!session || (session.user as any).role !== "admin") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
+    if (token && token.role === "admin") return true;
+  } catch {}
 
+  // Method 2: Try with explicit cookie name
+  try {
+    const token = await getToken({ 
+      req, 
+      secret: process.env.NEXTAUTH_SECRET,
+      cookieName: "next-auth.session-token"
+    });
+    if (token && token.role === "admin") return true;
+  } catch {}
+
+  // Method 3: Check X-Admin-Email header (sent from admin dashboard that uses localStorage auth)
+  const adminEmail = req.headers.get("x-admin-email");
+  if (adminEmail) {
+    try {
+      const user = await prisma.user.findUnique({ where: { email: adminEmail } });
+      if (user && user.role === "admin") return true;
+    } catch {}
+  }
+
+  return false;
+}
+
+export async function GET(req: NextRequest) {
+  try {
     const config = await prisma.cmsConfig.findUnique({
       where: { key: "home_data" },
     });
@@ -20,10 +43,10 @@ export async function GET() {
   }
 }
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session || (session.user as any).role !== "admin") {
+    const admin = await isAdmin(req);
+    if (!admin) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 

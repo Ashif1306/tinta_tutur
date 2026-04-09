@@ -54,11 +54,11 @@ export default async function CategorySection() {
       </div>
 
       {/* Balanced Grid for 1-4 Items */}
-      <div className={`grid gap-5 h-[420px] mx-auto ${
-        categories.length === 1 ? 'grid-cols-1 max-w-xl' :
-        categories.length === 2 ? 'grid-cols-1 md:grid-cols-2 max-w-4xl' :
-        categories.length === 3 ? 'grid-cols-1 md:grid-cols-3 max-w-6xl' :
-        'grid-cols-1 md:grid-cols-4 w-full'
+      <div className={`grid gap-4 md:gap-5 h-auto auto-rows-[220px] md:auto-rows-auto md:h-[420px] mx-auto ${
+        categories.length === 1 ? 'grid-cols-1 md:max-w-xl' :
+        categories.length === 2 ? 'grid-cols-1 sm:grid-cols-2 md:max-w-4xl' :
+        categories.length === 3 ? 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 md:max-w-6xl' :
+        'grid-cols-1 sm:grid-cols-2 md:grid-cols-4 w-full'
       }`}>
         {categories.slice(0, 4).map((cat: any) => (
           <Link
